@@ -63,7 +63,7 @@ Tạm đặt `MaxAllowedSeconds` của `Standard_Login` thành `0.001` trong JSO
 
 ```powershell
 $env:HEADLESS = 'true'
-dotnet test --configuration Release --filter "Name=Standard_Login" --logger "trx;LogFileName=failure-demo.trx" --results-directory ./TestResults
+dotnet test --configuration Release --logger "trx;LogFileName=failure-demo.trx" --results-directory ./TestResults
 ```
 
 Ảnh sau được chụp tự động trong lần tái hiện lỗi bản nháp AI, dùng tài khoản `slow_user`.
