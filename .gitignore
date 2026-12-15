@@ -6,3 +6,6 @@ TestResults/
 *.user
 *.suo
 .DS_Store
+/screenshots/*.png
+!/screenshots/three-headless-runs.png
+!/screenshots/ai-draft-failure.png
