@@ -1,0 +1,14 @@
+[
+  {
+    "CaseName": "Standard_Fast_User",
+    "Username": "standard_user",
+    "Password": "secret_sauce",
+    "MaxAllowedSeconds": 10
+  },
+  {
+    "CaseName": "Glitch_Slow_User",
+    "Username": "performance_glitch_user",
+    "Password": "secret_sauce",
+    "MaxAllowedSeconds": 15
+  }
+]
