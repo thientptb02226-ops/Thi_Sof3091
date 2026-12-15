@@ -1,14 +1,58 @@
 [
   {
-    "CaseName": "Standard_Fast_User",
+    "CaseName": "Standard_Login",
     "Username": "standard_user",
     "Password": "secret_sauce",
+    "Action": "Login",
     "MaxAllowedSeconds": 10
   },
   {
-    "CaseName": "Glitch_Slow_User",
+    "CaseName": "Standard_Sort",
+    "Username": "standard_user",
+    "Password": "secret_sauce",
+    "Action": "Sort",
+    "MaxAllowedSeconds": 12
+  },
+  {
+    "CaseName": "Standard_AddToCart",
+    "Username": "standard_user",
+    "Password": "secret_sauce",
+    "Action": "AddToCart",
+    "MaxAllowedSeconds": 15
+  },
+  {
+    "CaseName": "Standard_Checkout",
+    "Username": "standard_user",
+    "Password": "secret_sauce",
+    "Action": "Checkout",
+    "MaxAllowedSeconds": 20
+  },
+  {
+    "CaseName": "Glitch_Login",
     "Username": "performance_glitch_user",
     "Password": "secret_sauce",
-    "MaxAllowedSeconds": 15
+    "Action": "Login",
+    "MaxAllowedSeconds": 18
+  },
+  {
+    "CaseName": "Glitch_Sort",
+    "Username": "performance_glitch_user",
+    "Password": "secret_sauce",
+    "Action": "Sort",
+    "MaxAllowedSeconds": 22
+  },
+  {
+    "CaseName": "Glitch_AddToCart",
+    "Username": "performance_glitch_user",
+    "Password": "secret_sauce",
+    "Action": "AddToCart",
+    "MaxAllowedSeconds": 28
+  },
+  {
+    "CaseName": "Glitch_Checkout",
+    "Username": "performance_glitch_user",
+    "Password": "secret_sauce",
+    "Action": "Checkout",
+    "MaxAllowedSeconds": 40
   }
 ]

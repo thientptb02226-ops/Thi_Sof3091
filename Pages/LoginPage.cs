@@ -2,9 +2,6 @@ using OpenQA.Selenium;
 
 namespace SauceDemo.Exam.De10.Pages;
 
-/// <summary>
-/// Page Object cho trang đăng nhập SauceDemo. Locator được giữ riêng tư trong lớp này.
-/// </summary>
 public class LoginPage : BasePage
 {
     private static readonly By UsernameInput = By.CssSelector("[data-test='username']");
@@ -12,7 +9,7 @@ public class LoginPage : BasePage
     private static readonly By LoginButton = By.CssSelector("[data-test='login-button']");
     private static readonly By ErrorBanner = By.CssSelector("[data-test='error']");
 
-    public LoginPage(IWebDriver driver, int timeoutSeconds = 10) : base(driver, timeoutSeconds) { }
+    public LoginPage(IWebDriver driver, int timeoutSeconds) : base(driver, timeoutSeconds) { }
 
     public void Open(string baseUrl) => Driver.Navigate().GoToUrl(baseUrl);
 

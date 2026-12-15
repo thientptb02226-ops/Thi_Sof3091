@@ -6,23 +6,52 @@ using SauceDemo.Exam.De10.Config;
 
 namespace SauceDemo.Exam.De10.Tests;
 
-/// <summary>
-/// Lớp cơ sở cho mọi Test Fixture (Y5 & Y6).
-/// Nhiệm vụ nhóm:
-/// - Khởi tạo ChromeDriver theo cấu hình từ appsettings.json (Headless, WindowSize).
-/// - Ghi log bắt đầu/kết thúc từng test bằng TestContext.Progress.WriteLine.
-/// - Tự động chụp ảnh màn hình vào thư mục screenshots/ khi test FAIL.
-/// </summary>
 public abstract class BaseTest
 {
-    protected IWebDriver Driver = null!;
-    protected TestSettings Settings = null!;
+    protected IWebDriver Driver { get; private set; } = null!;
+    protected TestSettings Settings { get; private set; } = null!;
 
     [SetUp]
     public void BaseSetUp()
     {
         Settings = TestSettings.Load();
-        var options = new ChromeOptions();
+        Log($"[START] {TestContext.CurrentContext.Test.Name} | {Settings.Browser} | Headless={Settings.Headless}");
+        Driver = CreateBrowser();
+    }
+
+    [TearDown]
+    public void BaseTearDown()
+    {
+        var outcome = TestContext.CurrentContext.Result.Outcome.Status;
+        Log($"[END] {TestContext.CurrentContext.Test.Name} | Status={outcome}");
+
+        try
+        {
+            if (outcome == TestStatus.Failed && Driver is ITakesScreenshot screenshotDriver)
+            {
+                CaptureFailure(screenshotDriver);
+            }
+        }
+        finally
+        {
+            Driver?.Dispose();
+            Driver = null!;
+        }
+    }
+
+    protected void RestartBrowser()
+    {
+        Driver.Dispose();
+        Driver = null!;
+        Driver = CreateBrowser();
+    }
+
+    private IWebDriver CreateBrowser()
+    {
+        var options = new ChromeOptions
+        {
+            PageLoadStrategy = PageLoadStrategy.Eager
+        };
 
         if (Settings.Headless)
         {
@@ -32,21 +61,58 @@ public abstract class BaseTest
         options.AddArgument($"--window-size={Settings.WindowSize}");
         options.AddArgument("--no-sandbox");
         options.AddArgument("--disable-dev-shm-usage");
+        options.AddUserProfilePreference("credentials_enable_service", false);
+        options.AddUserProfilePreference("profile.password_manager_enabled", false);
+        options.AddUserProfilePreference("profile.password_manager_leak_detection", false);
 
-        Driver = new ChromeDriver(options);
-        TestContext.Progress.WriteLine($"[START] {TestContext.CurrentContext.Test.Name} | Headless={Settings.Headless}");
+        return new ChromeDriver(options);
     }
 
-    [TearDown]
-    public void BaseTearDown()
+    private static void Log(string message)
     {
-        var outcome = TestContext.CurrentContext.Result.Outcome.Status;
-        TestContext.Progress.WriteLine($"[END]   {TestContext.CurrentContext.Test.Name} | Status={outcome}");
+        TestContext.Progress.WriteLine(message);
+        TestContext.Out.WriteLine(message);
+    }
 
-        // TODO (Thành viên 3): Hoàn thiện cơ chế chụp ảnh màn hình khi outcome == TestStatus.Failed
-        // lưu vào thư mục screenshots/ với tên file gồm tên test + timestamp.
+    private static void CaptureFailure(ITakesScreenshot driver)
+    {
+        try
+        {
+            var testName = new string(TestContext.CurrentContext.Test.Name
+                .Select(character => char.IsLetterOrDigit(character) ? character : '_')
+                .Take(100)
+                .ToArray());
+            var fileName = $"{testName}_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.png";
+            var directory = GetScreenshotDirectory();
+            Directory.CreateDirectory(directory);
 
-        Driver?.Quit();
-        Driver?.Dispose();
+            var path = Path.Combine(directory, fileName);
+            driver.GetScreenshot().SaveAsFile(path);
+            TestContext.AddTestAttachment(path, "Ảnh chụp khi kiểm thử thất bại");
+            Log($"[SCREENSHOT] {path}");
+        }
+        catch (Exception exception)
+        {
+            Log($"[SCREENSHOT ERROR] {exception.Message}");
+        }
+    }
+
+    private static string GetScreenshotDirectory()
+    {
+        var configuredPath = Environment.GetEnvironmentVariable("SCREENSHOT_DIR");
+        if (!string.IsNullOrWhiteSpace(configuredPath))
+        {
+            return Path.GetFullPath(configuredPath);
+        }
+
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "SauceDemo.Exam.De10.csproj")))
+            {
+                return Path.Combine(folder.FullName, "screenshots");
+            }
+        }
+
+        return Path.Combine(TestContext.CurrentContext.WorkDirectory, "screenshots");
     }
 }

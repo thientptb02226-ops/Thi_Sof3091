@@ -3,70 +3,58 @@ using OpenQA.Selenium.Support.UI;
 
 namespace SauceDemo.Exam.De10.Pages;
 
-/// <summary>
-/// Chứa các thao tác Selenium dùng chung cho Page Object và luôn chờ phần tử sẵn sàng.
-/// </summary>
 public abstract class BasePage
 {
     protected IWebDriver Driver { get; }
     private readonly WebDriverWait _wait;
 
-    protected BasePage(IWebDriver driver, int timeoutSeconds = 10)
+    protected BasePage(IWebDriver driver, int timeoutSeconds)
     {
-        Driver = driver ?? throw new ArgumentNullException(nameof(driver));
+        Driver = driver;
         _wait = new WebDriverWait(driver, TimeSpan.FromSeconds(timeoutSeconds));
+        _wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
     }
 
-    protected IWebElement WaitVisible(By locator)
-    {
-        return _wait.Until(driver =>
-        {
-            try
-            {
-                var element = driver.FindElement(locator);
-                return element.Displayed ? element : null;
-            }
-            catch (NoSuchElementException)
-            {
-                return null;
-            }
-            catch (StaleElementReferenceException)
-            {
-                return null;
-            }
-        })!;
-    }
-
-    protected IWebElement WaitClickable(By locator)
-    {
-        return _wait.Until(driver =>
-        {
-            try
-            {
-                var element = driver.FindElement(locator);
-                return element.Displayed && element.Enabled ? element : null;
-            }
-            catch (NoSuchElementException)
-            {
-                return null;
-            }
-            catch (StaleElementReferenceException)
-            {
-                return null;
-            }
-        })!;
-    }
-
-    protected void Click(By locator) => WaitClickable(locator).Click();
+    protected void Click(By locator) => WaitForElement(locator, clickable: true).Click();
 
     protected void Type(By locator, string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
-        var element = WaitClickable(locator);
+        var element = WaitForElement(locator, clickable: true);
         element.Clear();
         element.SendKeys(text);
     }
 
-    protected string GetText(By locator) => WaitVisible(locator).Text;
+    protected string GetText(By locator) => WaitForElement(locator).Text;
+
+    protected IWebElement WaitVisible(By locator) => WaitForElement(locator);
+
+    protected string WaitForText(By locator, string expected)
+    {
+        return _wait.Until(driver =>
+        {
+            var element = driver.FindElement(locator);
+            var text = element.Displayed ? element.Text : null;
+            return text == expected ? text : null;
+        })!;
+    }
+
+    protected IReadOnlyList<string> WaitForTexts(By locator, int minimumCount)
+    {
+        return _wait.Until(driver =>
+        {
+            var elements = driver.FindElements(locator);
+            return elements.Count >= minimumCount && elements.All(element => element.Displayed)
+                ? elements.Select(element => element.Text).ToArray()
+                : null;
+        })!;
+    }
+
+    private IWebElement WaitForElement(By locator, bool clickable = false)
+    {
+        return _wait.Until(driver =>
+        {
+            var element = driver.FindElement(locator);
+            return element.Displayed && (!clickable || element.Enabled) ? element : null;
+        })!;
+    }
 }
