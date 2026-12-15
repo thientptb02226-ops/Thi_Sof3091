@@ -1,17 +1,23 @@
-# TODO (Thành viên 4 - Y9):
-# Hoàn thiện workflow này để tự động chạy test trên GitHub Actions khi push và mở Pull Request vào main.
-# Lưu ý: chạy Chrome headless (HEADLESS=true), xuất file báo cáo .trx và upload artifact.
 name: Automated Tests CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HEADLESS: "true"
+      SCREENSHOT_DIR: ${{ github.workspace }}/TestResults/screenshots
+      SE_AVOID_STATS: "true"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -19,17 +25,25 @@ jobs:
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: 8.0.x
 
-      - name: Restore & Build
+      - name: Check Chrome installation
+        run: google-chrome --version
+
+      - name: Build
         run: dotnet build --configuration Release
 
-      - name: Run NUnit Tests (Headless)
-        env:
-          HEADLESS: "true"
+      - name: Run NUnit tests in Chrome Headless
         run: >
           dotnet test --no-build --configuration Release
+          --logger "console;verbosity=normal"
           --logger "trx;LogFileName=test-results.trx"
           --results-directory ./TestResults
 
-      # TODO: Thêm bước actions/upload-artifact@v4 để đính kèm TestResults và screenshots khi có lỗi
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sauce-demo-test-results
+          path: TestResults/
+          if-no-files-found: warn
